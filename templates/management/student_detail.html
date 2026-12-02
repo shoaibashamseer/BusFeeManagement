@@ -1,131 +1,151 @@
 {% extends 'management/base.html' %}
 {% load static %}
 {% block content %}
-<link rel="stylesheet" href="{% static 'management/css/staff_dashboard.css' %}">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        colors: { ink: '#172554', brand: '#3457d5' },
+        boxShadow: { card: '0 1px 2px rgba(15, 23, 42, .04), 0 8px 24px rgba(15, 23, 42, .035)' }
+      }
+    }
+  }
+</script>
+<style>
+  .fee-dashboard { color: #334155; }
+  .fee-dashboard input:focus { outline: 3px solid rgba(52, 87, 213, .16); border-color: #3457d5; }
+</style>
+<div class="fee-dashboard min-h-screen bg-slate-50 px-4 py-8 sm:px-6 lg:px-8">
+  <main class="mx-auto max-w-7xl">
+    {% if student %}
+      <header class="mb-8 flex flex-col gap-4 border-b border-slate-200 pb-6 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <p class="mb-1 text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">Student account · Fee operations</p>
+          <h1 class="text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">Student fee overview</h1>
+          <p class="mt-1 text-sm text-slate-500">Review account details, outstanding balances, and record a cash collection.</p>
+        </div>
+        <span class="inline-flex w-fit items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800">
+          <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>Verified student
+        </span>
+      </header>
 
-<div class="container" style="padding: 20px; max-width: 850px; margin: auto; font-family: system-ui, -apple-system, sans-serif;">
-    <div class="responsive-container">
-
-        {% if student %}
-            <div class="profile-header" style="margin-bottom: 24px; border-bottom: 2px solid #e2e8f0; padding-bottom: 12px; display: flex; justify-content: space-between; align-items: center;">
-                <h2 style="margin: 0; color: #1e293b;">📋 Staff Verification Terminal</h2>
-                <span style="background: #e2e8f0; padding: 4px 12px; border-radius: 9999px; font-weight: bold; font-size: 0.85rem; color: #475569;">Read-Only Mode</span>
+      <div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1.55fr)_minmax(340px,0.9fr)]">
+        <section class="space-y-6" aria-label="Student account details">
+          <article class="rounded-2xl border border-slate-200 bg-white p-6 shadow-card">
+            <div class="mb-5 flex items-center justify-between border-b border-slate-100 pb-4">
+              <div>
+                <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Account profile</p>
+                <h2 class="mt-1 text-base font-semibold text-slate-900">Verified student details</h2>
+              </div>
+              <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 text-sm font-bold text-indigo-700" aria-hidden="true">{{ student.name|first|upper }}</span>
             </div>
+            <dl class="grid gap-x-8 gap-y-5 sm:grid-cols-2">
+              <div><dt class="text-xs font-medium text-slate-500">Student full name</dt><dd class="mt-1 text-sm font-semibold text-slate-900">{{ student.name }}</dd></div>
+              <div><dt class="text-xs font-medium text-slate-500">Admission number</dt><dd class="mt-1 font-mono text-sm font-semibold text-slate-900">{{ student.admission_no }}</dd></div>
+              <div><dt class="text-xs font-medium text-slate-500">Class assigned</dt><dd class="mt-1 text-sm font-medium text-slate-800">{{ student.student_class|default:"Not Set" }}</dd></div>
+              <div><dt class="text-xs font-medium text-slate-500">Standard monthly rate</dt><dd class="mt-1 text-sm font-semibold text-emerald-700">₹{{ student.monthly_fee }} <span class="font-normal text-slate-500">/ month</span></dd></div>
+            </dl>
+          </article>
 
-            {% if outstanding_records %}
-            <div class="debt-alert" style="background: #fef2f2; border: 1px solid #fee2e2; padding: 20px; border-radius: 12px; margin-bottom: 24px; color: #991b1b;">
-                <strong style="display: block; margin-bottom: 10px; font-size: 1rem;">⚠️ Outstanding Delays Since June:</strong>
-
-                <ul style="margin: 0; padding-left: 20px; font-size: 0.92rem; display: flex; flex-direction: column; gap: 6px;">
-                    {% for item in outstanding_records %}
-                    <li style="display: flex; justify-content: space-between; max-width: 450px; border-bottom: 1px dashed #fee2e2; padding-bottom: 4px;">
-                        <span>📅 {{ item.month_name }}</span>
-                        <span>Deficit Weight: <strong>₹{{ item.remaining_balance|floatformat:2 }}</strong></span>
-                    </li>
-                    {% endfor %}
-                </ul>
-
-                <div style="margin-top: 14px; padding-top: 10px; border-top: 1px solid #fca5a5; font-weight: 800; font-size: 1.1rem; display: flex; justify-content: space-between; max-width: 450px;">
-                    <span>Total Cumulative Past Debt:</span>
-                    <span id="totalDebtLabel" data-debt="{{ total_past_delay }}">₹{{ total_past_delay|floatformat:2 }}</span>
+          {% if outstanding_records %}
+          <article class="rounded-2xl border border-amber-200 bg-white shadow-card">
+            <div class="flex items-start gap-3 border-b border-amber-100 bg-amber-50/70 p-5 sm:p-6">
+              <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-amber-100 text-amber-700" aria-hidden="true">!</span>
+              <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <h2 class="text-sm font-semibold text-slate-900">Outstanding bus fees</h2>
+                  <span class="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-800">Payment due</span>
                 </div>
+                <p class="mt-1 text-xs text-slate-600">Past-due transport balances from the June cycle.</p>
+              </div>
             </div>
-            {% else %}
-            <div class="debt-cleared" style="background: #f0fdf4; border: 1px solid #bbf7d0; padding: 16px; border-radius: 12px; margin-bottom: 24px; color: #166534; font-weight: 600; text-align: center;">
-                🎉 No active outstanding transport delays found for this record from June cycle.
+            <div class="p-5 sm:p-6">
+              <ul class="divide-y divide-slate-100">
+                {% for item in outstanding_records %}
+                <li class="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0">
+                  <span class="text-sm font-medium text-slate-700">{{ item.month_name }}</span>
+                  <span class="rounded-md bg-rose-50 px-2.5 py-1 text-sm font-semibold tabular-nums text-rose-700">₹{{ item.remaining_balance|floatformat:2 }}</span>
+                </li>
+                {% endfor %}
+              </ul>
+              <div class="mt-5 flex items-center justify-between rounded-xl border border-rose-100 bg-rose-50/70 px-4 py-3">
+                <span class="text-sm font-semibold text-slate-700">Total outstanding</span>
+                <span id="totalDebtLabel" data-debt="{{ total_past_delay }}" class="text-lg font-bold tabular-nums text-rose-700">₹{{ total_past_delay|floatformat:2 }}</span>
+              </div>
             </div>
-            {% endif %}
+          </article>
+          {% else %}
+          <article class="flex items-start gap-3 rounded-2xl border border-emerald-200 bg-white p-5 shadow-card sm:p-6">
+            <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-700" aria-hidden="true">✓</span>
+            <div><span class="inline-flex rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700">All clear</span><h2 class="mt-2 text-sm font-semibold text-slate-900">No outstanding bus fees</h2><p class="mt-1 text-sm text-slate-500">No active transport delays found for this record from the June cycle.</p></div>
+          </article>
+          {% endif %}
 
-            <div class="main-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 24px; margin-bottom: 24px;">
+          <article class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-card">
+            <div class="flex items-center justify-between border-b border-slate-100 px-5 py-4 sm:px-6">
+              <div><p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Account activity</p><h2 class="mt-1 text-base font-semibold text-slate-900">Fee payment history</h2></div>
+              <span class="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">Ledger</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full min-w-[520px] text-left text-sm">
+                <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500"><tr><th class="px-5 py-3 sm:px-6">Billing month</th><th class="px-5 py-3">Amount allocated</th><th class="px-5 py-3 sm:px-6">Collected by</th></tr></thead>
+                <tbody class="divide-y divide-slate-100">
+                  {% for fee in fees %}
+                  <tr><td class="whitespace-nowrap px-5 py-3.5 font-medium text-slate-700 sm:px-6">{{ fee.month|date:"F Y" }}</td><td class="whitespace-nowrap px-5 py-3.5 font-semibold tabular-nums text-emerald-700">₹{{ fee.amount_paid|floatformat:2 }}</td><td class="whitespace-nowrap px-5 py-3.5 text-slate-500 sm:px-6">{{ fee.collected_by.username|default:"System Engine" }}</td></tr>
+                  {% empty %}
+                  <tr><td colspan="3" class="px-5 py-8 text-center text-sm text-slate-500">No payment history records found on this ledger.</td></tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          </article>
+        </section>
 
-                <div class="card shadow-card" style="background: white; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px;">
-                    <h3 style="margin-top: 0; color: #334155; font-size: 1.1rem; border-bottom: 1px solid #f1f5f9; padding-bottom: 8px; margin-bottom: 16px;">👤 Verified Student Details</h3>
-
-                    <div style="display: flex; flex-direction: column; gap: 12px; margin-top: 10px;">
-                        <div>
-                            <label style="font-size: 0.8rem; color: #64748b; display: block; font-weight: bold; text-transform: uppercase;">Student Full Name</label>
-                            <span style="font-size: 1.1rem; font-weight: bold; color: #0f172a;">{{ student.name }}</span>
-                        </div>
-                        <div>
-                            <label style="font-size: 0.8rem; color: #64748b; display: block; font-weight: bold; text-transform: uppercase;">Admission Number</label>
-                            <span style="font-size: 1.1rem; font-family: monospace; font-weight: bold; color: #0f172a;">{{ student.admission_no }}</span>
-                        </div>
-                        <div>
-                            <label style="font-size: 0.8rem; color: #64748b; display: block; font-weight: bold; text-transform: uppercase;">Class Assigned</label>
-                            <span style="font-size: 1rem; font-weight: 600; color: #334155;">{{ student.student_class|default:"Not Set" }}</span>
-                        </div>
-                        <div>
-                            <label style="font-size: 0.8rem; color: #64748b; display: block; font-weight: bold; text-transform: uppercase;">Standard Monthly Rate</label>
-                            <span style="font-size: 1rem; font-weight: 700; color: #16a34a;"> ₹{{ student.monthly_fee }} / month</span>
-                        </div>
-                    </div>
+        <aside class="lg:sticky lg:top-6">
+          <article class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-card">
+            <div class="border-b border-slate-100 bg-slate-50/70 px-6 py-5">
+              <div class="flex items-center gap-3">
+                <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-100 text-indigo-700" aria-hidden="true">
+                  <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h3"/></svg>
+                </span>
+                <div><p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Payment entry</p><h2 class="text-base font-semibold text-slate-900">Secure cash collection</h2></div>
+              </div>
+              <p class="mt-3 text-sm leading-5 text-slate-500">Record the amount received. The collection timestamp is applied securely.</p>
+            </div>
+            <form method="POST" id="paymentProcessForm" class="space-y-5 p-6">
+              {% csrf_token %}
+              <div>
+                <label for="id_amount_paid" class="mb-2 block text-sm font-medium text-slate-700">Amount collected <span class="text-slate-400">(₹)</span></label>
+                <div class="relative">
+                  <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-sm font-medium text-slate-500">₹</span>
+                  <input type="number" name="amount_paid" step="1" min="0" id="id_amount_paid" required placeholder="e.g. {{ total_past_delay|floatformat:0 }}" autocomplete="off" class="w-full rounded-lg border border-slate-300 bg-white py-3 pl-8 pr-3 text-lg font-semibold tabular-nums text-slate-900 placeholder:text-slate-300">
                 </div>
-
-                <div class="card shadow-card bg-light" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px;">
-                    <h3 style="margin-top: 0; color: #334155; font-size: 1.1rem; border-bottom: 1px solid #cbd5e1; padding-bottom: 8px; margin-bottom: 16px;">💵 Secure Cash Collection</h3>
-                    <form method="POST" id="paymentProcessForm">
-                        {% csrf_token %}
-
-                        <div style="margin-bottom: 16px;">
-                            <label for="id_amount_paid" style="display: block; font-weight: 600; font-size: 0.88rem; color: #475569; margin-bottom: 6px;">
-                                Enter Collected Cash Amount (₹)
-                            </label>
-                            <input type="number" name="amount_paid" step="1" min="0" id="id_amount_paid" required
-                                   placeholder="e.g. {{ total_past_delay|floatformat:0 }}" autocomplete="off"
-                                   style="width: 100%; padding: 12px; font-size: 1.2rem; font-weight: 700; border: 2px solid #cbd5e1; border-radius: 6px; box-sizing: border-box; color: #0f172a;">
-                            <small style="color: #64748b; font-size: 0.78rem; display: block; margin-top: 4px;">
-                                * Auto-stamps collection timestamp securely upon entry.
-                            </small>
-                        </div>
-
-                        <div id="liveBalanceCard" style="display: none; background: #ffffff; border: 1px solid #e2e8f0; padding: 12px; border-radius: 8px; margin-bottom: 16px; justify-content: space-between; align-items: center;">
-                            <span style="font-size: 0.85rem; font-weight: 600; color: #475569;">Remaining Deficit:</span>
-                            <span id="liveBalanceText" style="font-size: 1.1rem; font-weight: 800; color: #dc2626;">₹0</span>
-                        </div>
-
-                        <button type="submit" name="collect_cash" class="btn btn-success full-width" style="width: 100%; padding: 14px; background: #16a34a; color: white; border: none; border-radius: 6px; font-size: 1rem; font-weight: 700; cursor: pointer;">
-                            Confirm & Post Collection
-                        </button>
-                    </form>
-                </div>
-            </div>
-
-            <div class="card shadow-card margin-top-lg" style="background: white; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px; margin-top: 24px;">
-                <h3 style="margin-top: 0; color: #334155; font-size: 1.1rem; margin-bottom: 14px;">📜 History Ledger (From Commencement)</h3>
-                <div class="table-responsive" style="overflow-x: auto;">
-                    <table class="custom-table" style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.9rem;">
-                        <thead>
-                            <tr style="background: #f1f5f9; color: #475569; font-weight: 700; border-bottom: 2px solid #e2e8f0;">
-                                <th style="padding: 12px;">Billing Cycle Month</th>
-                                <th style="padding: 12px;">Amount Allocated</th>
-                                <th style="padding: 12px;">Collected By Staff</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% for fee in fees %}
-                            <tr style="border-bottom: 1px solid #f1f5f9;">
-                                <td style="padding: 12px; font-weight: 600; color: #334155;">{{ fee.month|date:"F Y" }}</td>
-                                <td style="padding: 12px; color: #16a34a; font-weight: 700;">₹{{ fee.amount_paid|floatformat:2 }}</td>
-                                <td style="padding: 12px; color: #475569;">{{ fee.collected_by.username|default:"System Engine" }}</td>
-                            </tr>
-                            {% empty %}
-                            <tr>
-                                <td colspan="3" style="padding: 12px; text-align: center; color: #94a3b8;">No payment history records found on this ledger.</td>
-                            </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        {% else %}
-            <div style="text-align: center; padding: 40px; background: #fff1f2; border: 1px solid #fecdd3; border-radius: 12px; color: #9f1239; margin-top: 20px;">
-                <h2 style="margin-top: 0;">⚠️ Student Record Not Found</h2>
-                <p style="margin-bottom: 20px;">The scanned barcode identifier or typed admission sequence does not belong to any student in the database system.</p>
-                <a href="javascript:history.back()" style="display: inline-block; padding: 10px 20px; background: #9f1239; color: white; text-decoration: none; border-radius: 6px; font-weight: bold;">Return Back</a>
-            </div>
-        {% endif %}
-    </div>
+                <p class="mt-2 flex items-center gap-1.5 text-xs text-slate-500"><svg class="h-3.5 w-3.5 text-slate-400" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5 8V6a5 5 0 0 1 10 0v2h.5A1.5 1.5 0 0 1 17 9.5v7a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 3 16.5v-7A1.5 1.5 0 0 1 4.5 8H5Zm2 0h6V6a3 3 0 0 0-6 0v2Z" clip-rule="evenodd"/></svg>Collection timestamp is recorded automatically.</p>
+              </div>
+              <div id="liveBalanceCard" style="display: none;" class="items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
+                <span class="text-sm font-medium text-slate-600">Remaining deficit</span>
+                <span id="liveBalanceText" class="text-base font-bold tabular-nums text-rose-700">₹0</span>
+              </div>
+              <div class="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs leading-5 text-slate-600">Please verify the student and cash amount before posting. This action will update the payment ledger.</div>
+              <button type="submit" name="collect_cash" class="flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus:outline-none focus:ring-4 focus:ring-indigo-200">
+                Confirm &amp; post collection
+                <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M3 10a.75.75 0 0 1 .75-.75h10.69L10.22 5.03a.75.75 0 1 1 1.06-1.06l5.5 5.5a.75.75 0 0 1 0 1.06l-5.5 5.5a.75.75 0 0 1-1.06-1.06l4.22-4.22H3.75A.75.75 0 0 1 3 10Z" clip-rule="evenodd"/></svg>
+              </button>
+              <p class="text-center text-xs text-slate-400">Authorized staff collection · Secure record keeping</p>
+            </form>
+          </article>
+        </aside>
+      </div>
+    {% else %}
+      <div class="mx-auto mt-16 max-w-lg rounded-2xl border border-rose-200 bg-white p-8 text-center shadow-card">
+        <span class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-rose-50 text-rose-700" aria-hidden="true">!</span>
+        <h1 class="mt-4 text-xl font-semibold tracking-tight text-slate-900">Student record not found</h1>
+        <p class="mt-2 text-sm leading-6 text-slate-500">The scanned barcode identifier or typed admission sequence does not belong to a student in the database.</p>
+        <a href="javascript:history.back()" class="mt-6 inline-flex items-center justify-center rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-700">Return back</a>
+      </div>
+    {% endif %}
+  </main>
 </div>
-
 <script src="{% static 'management/js/manager_dashboard.js' %}" type="text/javascript"></script>
 {% endblock %}
